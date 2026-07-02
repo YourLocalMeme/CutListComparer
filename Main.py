@@ -8,8 +8,12 @@ st.set_page_config(page_title="Production Cut List Comparer", layout="wide")
 st.title("✂️ Production Cut List Comparison Tool")
 st.write("Upload two text files to verify if their line items match 1-to-1, ignoring order and timestamps.")
 
-# A regular expression to match standard time formats (e.g., 10:27:00 PM, 22:27:00, 10:27 PM)
-TIME_REGEX = re.compile(r'^\d{1,2}:\d{2}(:\d{2})?(\s?[AP]M)?$', re.IGNORECASE)
+# Updated regex to match dates (e.g., 7/1/2026) followed by times (e.g., 10:27:00 PM),
+# while still allowing time-only formats.
+TIME_REGEX = re.compile(
+    r'^(\d{1,2}[/\-]\d{1,2}[/\-]\d{2,4}\s+)?\d{1,2}:\d{2}(:\d{2})?(\s?[AP]M)?$',
+    re.IGNORECASE
+)
 
 # --- Configuration Section ---
 # Define the 0-based column indices you want to ignore during comparison.
