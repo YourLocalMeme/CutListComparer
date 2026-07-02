@@ -72,18 +72,35 @@ def parse_file(file_content):
 
 def build_display_df(counter_data):
     """
-    Converts unmatched items into a clean pandas DataFrame for display.
+    Converts unmatched items into a clean pandas DataFrame for display,
+    safely handling rows with different column counts.
     """
     rows = []
     for item_tuple, count in counter_data.items():
+        # Prepend the count to the rest of the fields
         rows.append((count,) + item_tuple)
 
     if not rows:
         return None
 
-    num_cols = len(rows[0]) - 1
-    col_names = ["Unmatched Count"] + [f"Field {i + 1}" for i in range(num_cols)]
-    return pd.DataFrame(rows, columns=col_names)
+    # 1. Find the maximum row length in the list
+    max_len = max(len(row) for row in rows)
+
+    # 2. Pad any shorter rows with empty strings so they all have the same length
+    padded_rows = []
+    for row in rows:
+        if len(row) < max_len:
+            # Pad the difference
+            padded_row = row + ("",) * (max_len - len(row))
+        else:
+            padded_row = row
+        padded_rows.append(padded_row)
+
+    # 3. Generate column names based on the maximum length
+    num_cols = max_len - 1
+    col_names = ["Unmatched Count"] + [f"Field {i+1}" for i in range(num_cols)]
+
+    return pd.DataFrame(padded_rows, columns=col_names)
 
 
 # --- File Upload Section ---
