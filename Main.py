@@ -18,7 +18,12 @@ TIME_REGEX = re.compile(
 # --- Configuration Section ---
 # Define the 0-based column indices you want to ignore during comparison.
 # 1 is the Time column, 2 is the Line Number column.
-COLUMNS_TO_IGNORE = [1, 2]
+COLUMNS_TO_IGNORE = [1, 2, 9]
+
+# 0-based column index you want to round (e.g., 7 for the 8th column).
+# Set to None to disable rounding.
+ROUND_COLUMN_0_BASED = 7
+ROUND_DECIMALS = 2
 
 def split_line(line):
     """
@@ -31,6 +36,29 @@ def split_line(line):
         # Fallback for double spaces or tabs
         return re.split(r'\t| {2,}', line)
 
+
+def round_value(val_str, decimals=2):
+    """
+    Attempts to round a string representation of a float to a specified number of decimals.
+    Preserves trailing inches (") marks if present, and falls back to the original string
+    if the column value is non-numeric text.
+    """
+    val_str = val_str.strip()
+    # Check if the value has a double-quote (representing inches)
+    has_quote = val_str.endswith('"')
+    clean_str = val_str.rstrip('"').strip()
+
+    try:
+        val_float = float(clean_str)
+        rounded_val = round(val_float, decimals)
+        # Format to fixed decimal places (e.g., 112.5 -> '112.50')
+        formatted_val = f"{rounded_val:.{decimals}f}"
+        if has_quote:
+            formatted_val += '"'
+        return formatted_val
+    except ValueError:
+        # If the value is text (e.g., "SO/SX" or "DC0155-01A"), leave it untouched
+        return val_str
 
 def parse_file(file_content):
     """
@@ -56,6 +84,12 @@ def parse_file(file_content):
 
         # Step 2: Process the line accordingly
         if is_line_item:
+            # Apply rounding to the target column (using direct 0-based indexing)
+            if ROUND_COLUMN_0_BASED is not None:
+                target_idx = ROUND_COLUMN_0_BASED
+                if target_idx < len(parts):
+                    parts[target_idx] = round_value(parts[target_idx], ROUND_DECIMALS)
+
             # Rebuild the list, keeping only columns that are NOT in COLUMNS_TO_IGNORE
             cleaned_parts = [
                 parts[idx].strip()
